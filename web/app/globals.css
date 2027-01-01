@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+/*
+ * Two surfaces: a light one to write on and a navy one for the verdict. The only bright
+ * colours are the three temperatures, so colour always means how warm a lead is.
+ */
+@theme {
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #13294b;
+  --color-mist: #f3f6f8;
+  --color-slate: #52647f;
+  --color-line: #c3ceda;
+  --color-hot: #ff5a4e;
+  --color-warm: #ffb020;
+  --color-cold: #5bc0eb;
+  --color-error: #b3261e;
+}
+
+body {
+  background: var(--color-mist);
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@layer components {
+  .field-input {
+    @apply border-line w-full rounded-md border bg-white px-3 py-2.5 text-base;
+  }
+  .field-input:focus-visible {
+    @apply border-ink outline-ink outline-2 outline-offset-1;
+  }
+  .field-input[aria-invalid="true"] {
+    @apply border-error;
+  }
+
+  .button {
+    @apply cursor-pointer rounded-md px-5 py-2.5 text-base font-semibold;
+    @apply disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .button:focus-visible {
+    @apply outline-2 outline-offset-2 outline-current;
+  }
+  .button-primary {
+    @apply bg-ink text-white hover:bg-[#1f3d6b];
+  }
+  .button-quiet {
+    @apply border border-current hover:bg-current/10;
+  }
+
+  /* The verdict word changes shape with its temperature: wide and heavy down to narrow and light. */
+  .verdict {
+    font-size: clamp(5rem, 13vw, 8.5rem);
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+  }
+  .verdict-hot {
+    @apply text-hot;
+    font-stretch: 125%;
+    font-weight: 850;
+  }
+  .verdict-warm {
+    @apply text-warm;
+    font-stretch: 100%;
+    font-weight: 650;
+  }
+  .verdict-cold {
+    @apply text-cold;
+    font-stretch: 66%;
+    font-weight: 320;
+  }
+
+  .segment-fill {
+    transform-origin: left;
+  }
+}
+
+/* The one animated moment: the bar fills from left to right when a result arrives. */
+@media (prefers-reduced-motion: no-preference) {
+  .segment-fill {
+    animation: fill 420ms ease-out both;
+  }
+  .segment-waiting {
+    animation: wait 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes wait {
+  50% {
+    background-color: rgb(255 255 255 / 0.35);
+  }
+}

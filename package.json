@@ -15,11 +15,14 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspace web",
     "test": "vitest run",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
     "qualify": "tsx --env-file-if-exists=.env tools/run-local.ts",
-    "dev:trigger": "trigger dev"
+    "dev:trigger": "trigger dev",
+    "dev:web": "npm run dev --workspace web",
+    "build": "npm run build --workspace web",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -28,6 +31,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
     "@trigger.dev/build": "4.9.10",
     "@types/node": "^24.19.5",
     "eslint": "^9.39.5",

@@ -78,6 +78,18 @@ scores low and is reported as missing.
 A "View sample result" button shows a prepared result for a fictional lead without a
 password or AI call, so visitors can see the output.
 
+## Visual design
+
+The subject is temperature, so colour always means how warm a lead is.
+
+- **Signature:** one 100-point bar split into five segments, each as wide as the criterion is
+  worth and filled as far as the lead scored. Empty, it explains the scoring.
+- **Layout:** a light form and a navy verdict panel side by side; stacked on a phone.
+- **Colour:** mist `#F3F6F8`, navy `#13294B`, hot `#FF5A4E`, warm `#FFB020`, cold `#5BC0EB`.
+- **Type:** Archivo, self-hosted. The verdict word is wide and heavy when hot, narrow and
+  light when cold.
+- **Motion:** the bar fills once when a result arrives; off when reduced motion is set.
+
 ## Reliability
 
 "Crash-free" does not mean outside services never fail. It means every failure is
@@ -92,7 +104,7 @@ caught, the user sees a clear message with a way to retry, and the cause is logg
 | Claude refuses or returns an unusable shape        | Fallback model; stop reason and shape checked                               |
 | Run fails, times out, is cancelled or stays queued | Every status handled                                                        |
 | Network drop while waiting                         | Polling tolerates short errors, stops after 2 minutes, offers "Check again" |
-| Double submit                                      | Button disabled and idempotency key                                         |
+| Double submit                                      | Button disabled and idempotency key; a dead earlier run is never reused     |
 | Unexpected UI error                                | Recovery screens                                                            |
 | Too much traffic                                   | Queue concurrency limit and a monthly spend limit in the Claude Console     |
 

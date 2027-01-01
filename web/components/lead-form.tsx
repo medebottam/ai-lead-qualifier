@@ -15,7 +15,6 @@ interface FieldProps {
   maxLength?: number;
   rows?: number;
   options?: readonly string[];
-  autoComplete?: string;
 }
 
 function Field({
@@ -138,18 +137,7 @@ export function LeadForm({
         </div>
       </fieldset>
 
-      <div className="border-line mt-8 flex flex-wrap items-end gap-4 border-t pt-6">
-        <div className="min-w-56 flex-1">
-          <Field
-            {...field}
-            name="password"
-            label="Access password"
-            type="password"
-            autoComplete="current-password"
-            hint="Live analysis is private. The sample result needs no password."
-            required
-          />
-        </div>
+      <div className="border-line mt-8 flex justify-end border-t pt-6">
         <button type="submit" className="button button-primary w-full sm:w-auto" disabled={busy}>
           {busy ? "Analyzing…" : "Analyze lead"}
         </button>

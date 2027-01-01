@@ -4,6 +4,7 @@ import { ApiErrorSchema, RunStateSchema } from "../../tools/schema";
 import { scoreLead } from "../../tools/score-lead";
 import { GET } from "../../web/app/api/analyze/[runId]/route";
 import { POST } from "../../web/app/api/analyze/route";
+import * as session from "../../web/app/api/session/route";
 import { assessmentWith, lead } from "../helpers/fixtures";
 
 const triggerSpy = vi.spyOn(tasks, "trigger");
@@ -18,21 +19,34 @@ const runLike = (fields: Record<string, unknown>) =>
 
 const triggerError = (status: number) => new ApiError(status, undefined, "boom", {});
 
-function post(body: unknown, password: string | null = PASSWORD) {
+const SESSION_URL = "http://localhost/api/session";
+
+const withCookie = (value: string | null): Record<string, string> =>
+  value === null ? {} : { cookie: value };
+
+function signIn(password: unknown, url = SESSION_URL) {
+  return session.POST(new Request(url, { method: "POST", body: JSON.stringify({ password }) }));
+}
+
+/** The `name=value` part of the cookie a successful sign-in sets. */
+const cookieFrom = (response: Response) => response.headers.get("set-cookie")!.split(";")[0]!;
+
+/** Set before each test: the cookie of someone who has signed in. */
+let cookie: string;
+
+function post(body: unknown, sessionCookie: string | null = cookie) {
   return POST(
     new Request("http://localhost/api/analyze", {
       method: "POST",
-      headers: password === null ? {} : { "x-app-password": encodeURIComponent(password) },
+      headers: withCookie(sessionCookie),
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
 }
 
-function get(runId: string = RUN_ID, password = PASSWORD) {
+function get(runId: string = RUN_ID, sessionCookie: string | null = cookie) {
   return GET(
-    new Request(`http://localhost/api/analyze/${runId}`, {
-      headers: { "x-app-password": encodeURIComponent(password) },
-    }),
+    new Request(`http://localhost/api/analyze/${runId}`, { headers: withCookie(sessionCookie) }),
     { params: Promise.resolve({ runId }) },
   );
 }
@@ -41,16 +55,18 @@ async function errorOf(response: Response) {
   return ApiErrorSchema.parse(await response.json());
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.stubEnv("TRIGGER_SECRET_KEY", "tr_dev_test");
   vi.stubEnv("APP_PASSWORD", PASSWORD);
   triggerSpy.mockReset().mockResolvedValue({ id: RUN_ID } as never);
   retrieveSpy.mockReset();
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
+  cookie = cookieFrom(await signIn(PASSWORD));
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
 });
 
@@ -125,32 +141,28 @@ describe("POST /api/analyze", () => {
   });
 
   it.each([
-    ["no password", null],
-    ["a wrong password", "nope"],
-  ])("rejects %s without starting a run", async (_name, password) => {
-    const response = await post(lead, password);
+    ["no session", null],
+    ["a made-up session", "lq_session=9999999999999.not-a-signature"],
+    ["a malformed cookie", "lq_session=%E0%A4%A"],
+  ])("rejects %s without starting a run", async (_name, sessionCookie) => {
+    const response = await post(lead, sessionCookie);
 
     expect(response.status).toBe(401);
     expect((await errorOf(response)).code).toBe("unauthorized");
     expect(triggerSpy).not.toHaveBeenCalled();
   });
 
-  it("accepts a non-ASCII password", async () => {
-    vi.stubEnv("APP_PASSWORD", "pässwörd ✓ 100%");
+  it("rejects a session once it has expired", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 8 * 24 * 60 * 60 * 1000);
 
-    expect((await post(lead, "pässwörd ✓ 100%")).status).toBe(202);
+    expect((await post(lead)).status).toBe(401);
   });
 
-  it("treats a badly encoded password header as wrong, not as a crash", async () => {
-    const response = await POST(
-      new Request("http://localhost/api/analyze", {
-        method: "POST",
-        headers: { "x-app-password": "%E0%A4%A" },
-        body: JSON.stringify(lead),
-      }),
-    );
+  it("rejects a session signed with a password that has since changed", async () => {
+    vi.stubEnv("APP_PASSWORD", "a-new-password");
 
-    expect(response.status).toBe(401);
+    expect((await post(lead)).status).toBe(401);
   });
 
   it.each([
@@ -212,6 +224,8 @@ describe("POST /api/analyze", () => {
   });
 
   it("logs nothing from the lead or the password", async () => {
+    await signIn(PASSWORD);
+    await signIn("wrong");
     await post(lead);
     triggerSpy.mockRejectedValue(triggerError(500));
     await post(lead);
@@ -230,8 +244,8 @@ describe("POST /api/analyze", () => {
 describe("GET /api/analyze/{runId}", () => {
   const stateOf = async (response: Response) => RunStateSchema.parse(await response.json());
 
-  it("requires the password", async () => {
-    const response = await get(RUN_ID, "nope");
+  it("requires a session", async () => {
+    const response = await get(RUN_ID, null);
 
     expect(response.status).toBe(401);
     expect(retrieveSpy).not.toHaveBeenCalled();
@@ -299,5 +313,69 @@ describe("GET /api/analyze/{runId}", () => {
     retrieveSpy.mockRejectedValue(triggerError(500));
 
     expect((await get()).status).toBe(502);
+  });
+});
+
+describe("/api/session", () => {
+  const status = async (sessionCookie: string | null) => {
+    const response = session.GET(new Request(SESSION_URL, { headers: withCookie(sessionCookie) }));
+    return (await (await response).json()) as unknown;
+  };
+
+  it("signs in with a cookie that scripts cannot read and other sites cannot send", async () => {
+    const response = await signIn(PASSWORD);
+
+    expect(response.status).toBe(204);
+    const header = response.headers.get("set-cookie")!;
+    for (const part of ["HttpOnly", "SameSite=Strict", "Path=/", "Max-Age=604800"]) {
+      expect(header).toContain(part);
+    }
+    expect(header).not.toContain(PASSWORD);
+    expect(header).not.toContain("Secure");
+  });
+
+  it("marks the cookie Secure over HTTPS", async () => {
+    const response = await signIn(PASSWORD, "https://example.com/api/session");
+
+    expect(response.headers.get("set-cookie")).toContain("Secure");
+  });
+
+  it.each([
+    ["a wrong password", "nope"],
+    ["no password", undefined],
+    ["a password that is not text", 42],
+  ])("refuses %s and sets no cookie", async (_name, password) => {
+    const response = await signIn(password);
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("accepts a password with unusual characters", async () => {
+    vi.stubEnv("APP_PASSWORD", "pässwörd ✓ 100% $#");
+
+    expect((await signIn("pässwörd ✓ 100% $#")).status).toBe(204);
+  });
+
+  it("refuses an oversized body", async () => {
+    expect((await signIn("x".repeat(5_000))).status).toBe(413);
+  });
+
+  it("says so when no password is set up", async () => {
+    vi.stubEnv("APP_PASSWORD", "");
+
+    expect((await signIn("anything")).status).toBe(503);
+  });
+
+  it("reports whether the visitor is signed in", async () => {
+    await expect(status(cookie)).resolves.toEqual({ signedIn: true });
+    await expect(status(null)).resolves.toEqual({ signedIn: false });
+  });
+
+  it("signs out by expiring the cookie", async () => {
+    const response = await session.DELETE(new Request(SESSION_URL, { method: "DELETE" }));
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get("set-cookie")).toContain("Max-Age=0");
   });
 });

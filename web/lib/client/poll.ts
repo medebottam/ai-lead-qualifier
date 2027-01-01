@@ -32,12 +32,11 @@ const sleep = (ms: number, signal?: AbortSignal) =>
 /**
  * Asks about a run until it finishes, fails, takes too long or is aborted.
  *
- * @throws {ApiRequestError} on a final answer such as a wrong password, or after three
+ * @throws {ApiRequestError} on a final answer such as not being signed in, or after three
  * failed requests in a row. A single dropped request is ignored.
  */
 export async function pollRun(
   runId: string,
-  password: string,
   { signal, intervalMs = 2_000, timeoutMs = 120_000, onPhase }: PollOptions,
 ): Promise<PollOutcome> {
   const deadline = Date.now() + timeoutMs;
@@ -45,7 +44,7 @@ export async function pollRun(
 
   while (!signal?.aborted) {
     try {
-      const state = await getRun(runId, password, signal);
+      const state = await getRun(runId, signal);
       errors = 0;
       if (state.status === "completed") return { kind: "completed", result: state.result };
       if (state.status === "failed") return { kind: "failed", message: state.message };

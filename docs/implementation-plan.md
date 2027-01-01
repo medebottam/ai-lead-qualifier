@@ -104,7 +104,9 @@ config, invalid input) into AbortTaskRunError`; `lets temporary errors (429, 529
 
 **Produces:**
 
-- `POST /api/analyze`, header `x-app-password` (URI-encoded), body `Lead` -> `202 {runId, requestId}`
+- `POST /api/session` `{password}` -> `204` and a session cookie; `GET` -> `{signedIn}`;
+  `DELETE` signs out
+- `POST /api/analyze`, session cookie, body `Lead` -> `202 {runId, requestId}`
 - `GET /api/analyze/{runId}`, same header -> `200 RunState`
 - Errors: 400 `invalid_input` (with `fieldErrors`), 401 `unauthorized`, 404 `not_found`,
   413 `payload_too_large` (over 20 KB), 500 `internal_error`, 502 `upstream_unavailable`,
@@ -125,14 +127,14 @@ another task's run`; `maps each final run status to failed`; `reports malformed 
 `web/lib/client/{api,draft,poll}.ts`, `web/lib/sample-result.ts`, `tests/web/client.test.ts`,
 `playwright.config.ts`, `e2e/qualifier.spec.ts`
 
-**Produces:** `submitLead(lead, password): Promise<{runId}>`,
-`pollRun(runId, password, {signal, intervalMs, timeoutMs}): Promise<PollOutcome>` where
+**Produces:** `signIn(password)`, `signOut()`, `getSession()`, `submitLead(lead): Promise<{runId}>`,
+`pollRun(runId, {signal, intervalMs, timeoutMs}): Promise<PollOutcome>` where
 `PollOutcome = {kind:"completed", result} | {kind:"failed", message} | {kind:"timeout"} | {kind:"aborted"}`.
 Request failures become `ApiRequestError`; three in a row end polling.
 
 **Tests:** `pollRun` returns on completion, survives two network errors, gives up on the
 third, times out, stops when aborted, stops at once on 401. Browser tests: submit and see
-result, required-field messages, wrong password, server error keeps typed input, sample result.
+result, required-field messages, sign-in popup, server error keeps typed input, sample result.
 
 - [x] Use the frontend-design skill for the visual direction
 - [x] Write failing tests, run, implement, run

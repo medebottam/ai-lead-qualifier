@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { scoreLead } from "../../tools/score-lead";
-import { ApiRequestError, submitLead } from "../../web/lib/client/api";
+import { ApiRequestError, getSession, signIn, signOut, submitLead } from "../../web/lib/client/api";
 import { pollRun } from "../../web/lib/client/poll";
 import { sampleResult } from "../../web/lib/sample-result";
 import { QualificationSchema } from "../../tools/schema";
@@ -26,20 +26,19 @@ function stubFetch(...steps: Step[]) {
   return fetchSpy;
 }
 
-const poll = (options: Partial<Parameters<typeof pollRun>[2]> = {}) =>
-  pollRun("run_abc12345", "pw", { intervalMs: 1, timeoutMs: 1_000, ...options });
+const poll = (options: Partial<Parameters<typeof pollRun>[1]> = {}) =>
+  pollRun("run_abc12345", { intervalMs: 1, timeoutMs: 1_000, ...options });
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe("submitLead", () => {
-  it("sends the password URI-encoded and returns the run ID", async () => {
+  it("sends the lead and returns the run ID", async () => {
     const fetchSpy = stubFetch({ status: 202, body: { runId: "run_1", requestId: "req_1" } });
 
-    await expect(submitLead(lead, "pässwörd")).resolves.toEqual({ runId: "run_1" });
-    const init = fetchSpy.mock.calls[0]![1]!;
-    expect(new Headers(init.headers).get("x-app-password")).toBe("p%C3%A4ssw%C3%B6rd");
+    await expect(submitLead(lead)).resolves.toEqual({ runId: "run_1" });
+    expect(JSON.parse(fetchSpy.mock.calls[0]![1]!.body as string)).toEqual(lead);
   });
 
   it.each<[string, Step, string]>([
@@ -50,10 +49,47 @@ describe("submitLead", () => {
   ])("turns %s into an ApiRequestError", async (_name, step, code) => {
     stubFetch(step);
 
-    const failure = submitLead(lead, "pw");
+    const failure = submitLead(lead);
 
     await expect(failure).rejects.toThrow(ApiRequestError);
     await expect(failure).rejects.toMatchObject({ error: { code } });
+  });
+});
+
+describe("session", () => {
+  it("signs in by sending the password once, in the body", async () => {
+    const fetchSpy = stubFetch({ status: 204 });
+
+    await expect(signIn("pässwörd $#")).resolves.toBeUndefined();
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(url).toBe("/api/session");
+    expect(init).toMatchObject({ method: "POST" });
+    expect(JSON.parse(init!.body as string)).toEqual({ password: "pässwörd $#" });
+  });
+
+  it("reports a wrong password", async () => {
+    stubFetch({ status: 401, body: apiError("unauthorized") });
+
+    await expect(signIn("nope")).rejects.toMatchObject({ error: { code: "unauthorized" } });
+  });
+
+  it("signs out", async () => {
+    const fetchSpy = stubFetch({ status: 204 });
+
+    await signOut();
+
+    expect(fetchSpy.mock.calls[0]![1]).toMatchObject({ method: "DELETE" });
+  });
+
+  it.each<[Step, boolean]>([
+    [{ body: { signedIn: true } }, true],
+    [{ body: { signedIn: false } }, false],
+    [{ status: 503, body: apiError("not_configured") }, false],
+    ["offline", false],
+  ])("reads %j as signed in: %s", async (step, expected) => {
+    stubFetch(step);
+
+    await expect(getSession()).resolves.toBe(expected);
   });
 });
 

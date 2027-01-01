@@ -4,7 +4,19 @@ import { HeroPreview } from "./hero-preview";
 const BUILT_WITH = ["Next.js", "Trigger.dev", "Claude", "Vercel", "TypeScript", "Zod"];
 
 /** The top of the page: what this is, and the two ways in. */
-export function Hero({ busy, onSample }: { busy: boolean; onSample: () => void }) {
+export function Hero({
+  busy,
+  signedIn,
+  onSample,
+  onSignIn,
+  onSignOut,
+}: {
+  busy: boolean;
+  signedIn: boolean;
+  onSample: () => void;
+  onSignIn: () => void;
+  onSignOut: () => void;
+}) {
   return (
     <header className="relative overflow-hidden">
       <div aria-hidden className="aurora absolute inset-0" />
@@ -19,9 +31,18 @@ export function Hero({ busy, onSample }: { busy: boolean; onSample: () => void }
               Scoring
             </a>
           </div>
-          <a href="#analyze" className="button button-quiet px-4 py-2 text-sm">
-            Open the form
-          </a>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              className="hover:text-brand focus-visible:outline-brand cursor-pointer rounded px-1 text-sm font-semibold focus-visible:outline-2"
+              onClick={signedIn ? onSignOut : onSignIn}
+            >
+              {signedIn ? "Sign out" : "Sign in"}
+            </button>
+            <a href="#analyze" className="button button-quiet px-4 py-2 text-sm max-sm:hidden">
+              Open the form
+            </a>
+          </div>
         </nav>
 
         <div className="pt-12 pb-20 text-center sm:pt-20">

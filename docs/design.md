@@ -21,7 +21,9 @@ goals in their own right.
 ## Non-goals
 
 - No database or lead history.
-- No user accounts. One shared password protects the live demo.
+- No user accounts. One shared password protects the live demo, because every analysis costs
+  money. The owner signs in once in a popup; the lead form has no password field. The server
+  then sets a signed, HTTP-only, 7 day cookie, and changing the password ends every session.
 - No CRM integration or automated follow-up messages.
 
 ## Constraints
@@ -44,7 +46,7 @@ goals in their own right.
 
 ```
 Browser (form)
-   | POST /api/analyze  + password
+   | POST /api/analyze  + session cookie
    v
 Vercel: Next.js route ---- trigger "qualify-lead" ----> Trigger.dev task
    ^                                                      | reads workflows/qualify-lead.md

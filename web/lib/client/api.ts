@@ -17,10 +17,10 @@ const failure = (code: ApiError["code"], message: string) =>
 
 const unreadable = () => failure("internal_error", "The server sent an unexpected answer.");
 
+// The session cookie goes along with each request by itself.
 async function request(
   path: string,
-  password: string,
-  init: { method?: string; body?: string; signal?: AbortSignal | undefined },
+  init: { method?: string; body?: string; signal?: AbortSignal | undefined } = {},
 ): Promise<unknown> {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   let response: Response;
@@ -28,10 +28,7 @@ async function request(
     response = await fetch(path, {
       method: init.method ?? "GET",
       body: init.body ?? null,
-      headers: {
-        "content-type": "application/json",
-        "x-app-password": encodeURIComponent(password),
-      },
+      headers: { "content-type": "application/json" },
       signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
     });
   } catch {
@@ -46,22 +43,33 @@ async function request(
   throw parsed.success ? new ApiRequestError(parsed.data) : unreadable();
 }
 
-export async function submitLead(lead: Lead, password: string): Promise<{ runId: string }> {
-  const body = await request("/api/analyze", password, {
-    method: "POST",
-    body: JSON.stringify(lead),
-  });
+export async function signIn(password: string): Promise<void> {
+  await request("/api/session", { method: "POST", body: JSON.stringify({ password }) });
+}
+
+export async function signOut(): Promise<void> {
+  await request("/api/session", { method: "DELETE" });
+}
+
+/** Only decides what the page offers, so any failure counts as signed out. */
+export async function getSession(): Promise<boolean> {
+  try {
+    const body = await request("/api/session");
+    return (body as { signedIn?: unknown } | undefined)?.signedIn === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function submitLead(lead: Lead): Promise<{ runId: string }> {
+  const body = await request("/api/analyze", { method: "POST", body: JSON.stringify(lead) });
   const runId = (body as { runId?: unknown } | undefined)?.runId;
   if (typeof runId !== "string") throw unreadable();
   return { runId };
 }
 
-export async function getRun(
-  runId: string,
-  password: string,
-  signal?: AbortSignal,
-): Promise<RunState> {
-  const body = await request(`/api/analyze/${encodeURIComponent(runId)}`, password, { signal });
+export async function getRun(runId: string, signal?: AbortSignal): Promise<RunState> {
+  const body = await request(`/api/analyze/${encodeURIComponent(runId)}`, { signal });
   const parsed = RunStateSchema.safeParse(body);
   if (!parsed.success) throw unreadable();
   return parsed.data;

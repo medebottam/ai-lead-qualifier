@@ -9,14 +9,38 @@ const completed = {
 interface Backend {
   start?: { status: number; body: unknown };
   states?: unknown[];
+  signedIn?: boolean;
 }
 
-/** Stands in for the API routes. Returns the request bodies that were sent. */
-async function fakeBackend(page: Page, { start, states = [completed] }: Backend = {}) {
+const PASSWORD = "test-password";
+const refused = {
+  status: 401,
+  json: { code: "unauthorized", message: "That password is not right.", requestId: "req_1" },
+};
+
+/** Stands in for the API routes. Returns the leads that were accepted. */
+async function fakeBackend(
+  page: Page,
+  { start, states = [completed], signedIn = true }: Backend = {},
+) {
   const sent: unknown[] = [];
+  let session = signedIn;
   let polls = 0;
 
+  await page.route("**/api/session", async (route) => {
+    const method = route.request().method();
+    if (method === "GET") return route.fulfill({ json: { signedIn: session } });
+    if (method === "DELETE") {
+      session = false;
+      return route.fulfill({ status: 204 });
+    }
+    const { password } = route.request().postDataJSON() as { password: string };
+    if (password !== PASSWORD) return route.fulfill(refused);
+    session = true;
+    return route.fulfill({ status: 204 });
+  });
   await page.route("**/api/analyze", async (route) => {
+    if (!session) return route.fulfill(refused);
     sent.push(route.request().postDataJSON());
     await route.fulfill({
       status: start?.status ?? 202,
@@ -33,11 +57,17 @@ async function fillLead(page: Page) {
   await page.getByLabel("Contact name").fill("Priya Shah");
   await page.getByLabel("Company", { exact: true }).fill("Northwind Logistics");
   await page.getByLabel("What do they need?").fill("We retype 900 delivery notes a week.");
-  await page.getByLabel("Access password").fill("test-password");
 }
 
 const analyze = (page: Page) => page.getByRole("button", { name: "Analyze lead" }).click();
 const panel = (page: Page) => page.getByRole("region", { name: "Analysis" });
+const dialog = (page: Page) => page.getByRole("dialog");
+const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+
+async function enterPassword(page: Page, password: string) {
+  await dialog(page).getByLabel("Access password").fill(password);
+  await dialog(page).getByRole("button", { name: "Sign in" }).click();
+}
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -57,7 +87,6 @@ test("analyzes a lead and shows the verdict", async ({ page }) => {
   await expect(panel(page).getByText("A strong lead.")).toBeVisible();
   expect(sent).toHaveLength(1);
   expect(sent[0]).toMatchObject({ name: "Priya Shah", company: "Northwind Logistics" });
-  expect(JSON.stringify(sent[0])).not.toContain("test-password");
 });
 
 test("points out missing fields without calling the server", async ({ page }) => {
@@ -68,24 +97,60 @@ test("points out missing fields without calling the server", async ({ page }) =>
   await expect(page.getByText("Name is required")).toBeVisible();
   await expect(page.getByText("Company is required")).toBeVisible();
   await expect(page.getByText("What they need is required")).toBeVisible();
-  await expect(page.getByText("Enter the access password")).toBeVisible();
   await expect(page.getByLabel("Contact name")).toBeFocused();
   expect(sent).toHaveLength(0);
 });
 
-test("reports a wrong password beside the field", async ({ page }) => {
-  await fakeBackend(page, {
-    start: {
-      status: 401,
-      body: { code: "unauthorized", message: "That password is not right.", requestId: "req_1" },
-    },
-  });
-  await fillLead(page);
+test("keeps the password out of the lead form", async ({ page }) => {
+  await expect(page.getByLabel("Access password")).toHaveCount(0);
+});
 
+test("asks a signed-out visitor to sign in, then runs the analysis", async ({ page }) => {
+  const sent = await fakeBackend(page, { signedIn: false });
+  await fillLead(page);
   await analyze(page);
 
-  await expect(page.getByText("That password is not right.")).toBeVisible();
+  await expect(dialog(page).getByRole("heading", { name: "Sign in to analyze" })).toBeVisible();
+  await enterPassword(page, PASSWORD);
+
+  await expect(panel(page).getByRole("heading", { name: "Hot" })).toBeVisible();
+  await expect(dialog(page)).toHaveCount(0);
+  expect(sent).toHaveLength(1);
+  expect(JSON.stringify(sent[0])).not.toContain(PASSWORD);
+});
+
+test("stays on the sign-in popup after a wrong password", async ({ page }) => {
+  const sent = await fakeBackend(page, { signedIn: false });
+  await fillLead(page);
+  await analyze(page);
+
+  await enterPassword(page, "nope");
+
+  await expect(dialog(page).getByText("That password is not right.")).toBeVisible();
+  expect(sent).toHaveLength(0);
+});
+
+test("can close the sign-in popup and keep the lead", async ({ page }) => {
+  await fakeBackend(page, { signedIn: false });
+  await fillLead(page);
+  await analyze(page);
+
+  await dialog(page).getByRole("button", { name: "Cancel" }).click();
+
+  await expect(dialog(page)).toHaveCount(0);
   await expect(page.getByLabel("Contact name")).toHaveValue("Priya Shah");
+  await expect(page.getByRole("button", { name: "Analyze lead" })).toBeEnabled();
+});
+
+test("signs in and out from the top of the page", async ({ page }) => {
+  await fakeBackend(page, { signedIn: false });
+  await page.reload();
+
+  await nav(page).getByRole("button", { name: "Sign in" }).click();
+  await enterPassword(page, PASSWORD);
+  await nav(page).getByRole("button", { name: "Sign out" }).click();
+
+  await expect(nav(page).getByRole("button", { name: "Sign in" })).toBeVisible();
 });
 
 test("keeps what was typed after a server error, and can try again", async ({ page }) => {
@@ -133,13 +198,12 @@ test("shows the sample result without a password or any request", async ({ page 
   expect(sent).toHaveLength(0);
 });
 
-test("keeps the draft across a reload, but not the password", async ({ page }) => {
+test("keeps the draft across a reload", async ({ page }) => {
   await fillLead(page);
 
   await page.reload();
 
   await expect(page.getByLabel("Contact name")).toHaveValue("Priya Shah");
-  await expect(page.getByLabel("Access password")).toHaveValue("");
 });
 
 test("fits a phone screen and brings the result into view", async ({ page }) => {

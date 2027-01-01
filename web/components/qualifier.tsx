@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fieldErrorsFrom, LeadSchema } from "../../tools/schema";
-import { ApiRequestError, submitLead } from "../lib/client/api";
+import { ApiRequestError, getSession, signOut, submitLead } from "../lib/client/api";
 import { loadDraft, saveDraft } from "../lib/client/draft";
 import { pollRun } from "../lib/client/poll";
 import { sampleResult } from "../lib/sample-result";
@@ -11,6 +11,7 @@ import { type FormValues, LeadForm } from "./lead-form";
 import { ResultPanel, type Stage } from "./result-panel";
 import { ScoreBar, VerdictBands } from "./score-bar";
 import { Features, Footer, SectionHeading, Verdicts } from "./sections";
+import { SignInDialog } from "./sign-in-dialog";
 
 /** Holds the page's state: what is typed, and how far the analysis has got. */
 export function Qualifier() {
@@ -18,6 +19,9 @@ export function Qualifier() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
   const [reveals, setReveals] = useState(0);
+  const [signedIn, setSignedIn] = useState(false);
+  // Set while the sign-in popup is open. `then` is what the visitor was trying to do.
+  const [signInPrompt, setSignInPrompt] = useState<{ then?: () => void } | null>(null);
   const workspace = useRef<HTMLElement>(null);
   const panel = useRef<HTMLElement>(null);
   const current = useRef<AbortController | null>(null);
@@ -26,6 +30,7 @@ export function Qualifier() {
     // Session storage only exists in the browser, so it is read after the first render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setValues((typed) => ({ ...loadDraft(), ...typed }));
+    void getSession().then(setSignedIn);
     return () => current.current?.abort();
   }, []);
 
@@ -42,9 +47,7 @@ export function Qualifier() {
     const next = { ...values, [name]: value };
     setValues(next);
     setErrors(({ [name]: _fixed, ...rest }) => rest);
-    // The password stays in memory only.
-    const { password: _password, ...draft } = next;
-    saveDraft(draft);
+    saveDraft(next);
   };
 
   /** Starts a new request, cancelling whatever was still waiting. */
@@ -56,16 +59,23 @@ export function Qualifier() {
 
   const reveal = () => setReveals((count) => count + 1);
 
-  const showProblem = (error: unknown, runId?: string) => {
+  /** `retry` is run again once the visitor has signed in, if that is what was missing. */
+  const showProblem = (error: unknown, retry: () => void, runId?: string) => {
     if (!(error instanceof ApiRequestError)) {
       setStage({ kind: "problem", title: "Something went wrong", message: "Try again.", runId });
       return;
     }
     const { code, message, requestId, fieldErrors } = error.error;
-    if (code === "unauthorized" || (code === "invalid_input" && fieldErrors)) {
-      setErrors(code === "unauthorized" ? { password: message } : (fieldErrors ?? {}));
+    if (code === "unauthorized") {
+      setSignedIn(false);
       setStage({ kind: "idle" });
-      document.getElementById(Object.keys(fieldErrors ?? { password: "" })[0] ?? "")?.focus();
+      setSignInPrompt({ then: retry });
+      return;
+    }
+    if (code === "invalid_input" && fieldErrors) {
+      setErrors(fieldErrors);
+      setStage({ kind: "idle" });
+      document.getElementById(Object.keys(fieldErrors)[0] ?? "")?.focus();
       return;
     }
     setStage({
@@ -81,7 +91,7 @@ export function Qualifier() {
   const follow = async (runId: string, signal = begin()) => {
     setStage({ kind: "working", phase: "queued" });
     try {
-      const outcome = await pollRun(runId, values.password ?? "", {
+      const outcome = await pollRun(runId, {
         signal,
         onPhase: (phase) => setStage({ kind: "working", phase }),
       });
@@ -99,31 +109,51 @@ export function Qualifier() {
         });
       }
     } catch (error) {
-      if (!signal.aborted) showProblem(error, runId);
+      if (!signal.aborted) showProblem(error, () => void follow(runId), runId);
     }
   };
 
   const analyze = async () => {
-    const { password = "", ...fields } = values;
-    const parsed = LeadSchema.safeParse({ name: "", company: "", need: "", ...fields });
-    const problems = parsed.success ? {} : fieldErrorsFrom(parsed.error);
-    if (!password) problems.password = "Enter the access password";
-
-    setErrors(problems);
-    const firstProblem = Object.keys(problems)[0];
-    if (!parsed.success || firstProblem) {
-      document.getElementById(firstProblem ?? "name")?.focus();
+    const parsed = LeadSchema.safeParse({ name: "", company: "", need: "", ...values });
+    if (!parsed.success) {
+      const problems = fieldErrorsFrom(parsed.error);
+      setErrors(problems);
+      document.getElementById(Object.keys(problems)[0] ?? "name")?.focus();
       return;
     }
+    setErrors({});
 
     const signal = begin();
     setStage({ kind: "working", phase: "sending" });
     if (window.matchMedia("(max-width: 1023px)").matches) reveal();
     try {
-      const { runId } = await submitLead(parsed.data, password);
+      const { runId } = await submitLead(parsed.data);
+      setSignedIn(true);
       if (!signal.aborted) await follow(runId, signal);
     } catch (error) {
-      if (!signal.aborted) showProblem(error);
+      if (!signal.aborted) showProblem(error, () => void analyze());
+    }
+  };
+
+  const signedInFromPrompt = () => {
+    const then = signInPrompt?.then;
+    setSignedIn(true);
+    setSignInPrompt(null);
+    then?.();
+  };
+
+  const leave = async () => {
+    current.current?.abort();
+    // The result on screen goes too, for whoever uses the computer next.
+    setStage({ kind: "idle" });
+    try {
+      await signOut();
+      setSignedIn(false);
+    } catch (error) {
+      if (error instanceof ApiRequestError) {
+        setStage({ kind: "problem", title: "Could not sign out", message: error.message });
+        reveal();
+      }
     }
   };
 
@@ -140,7 +170,13 @@ export function Qualifier() {
 
   return (
     <>
-      <Hero busy={busy} onSample={showSample} />
+      <Hero
+        busy={busy}
+        signedIn={signedIn}
+        onSample={showSample}
+        onSignIn={() => setSignInPrompt({})}
+        onSignOut={() => void leave()}
+      />
 
       <main>
         <section id="analyze" ref={workspace} className="bg-mist scroll-mt-0 px-5 py-20 sm:px-8">
@@ -187,6 +223,10 @@ export function Qualifier() {
       </main>
 
       <Footer />
+
+      {signInPrompt && (
+        <SignInDialog onSignedIn={signedInFromPrompt} onClose={() => setSignInPrompt(null)} />
+      )}
     </>
   );
 }

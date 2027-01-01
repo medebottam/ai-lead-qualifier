@@ -18,7 +18,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
-    "qualify": "tsx --env-file=.env tools/run-local.ts",
+    "qualify": "tsx --env-file-if-exists=.env tools/run-local.ts",
     "dev:trigger": "trigger dev"
   },
   "dependencies": {

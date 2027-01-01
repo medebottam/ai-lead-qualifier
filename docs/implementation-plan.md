@@ -45,9 +45,9 @@ Anthropic SDK, Zod 4, Vitest, Playwright, ESLint 9, Prettier.
 `check` (format:check, lint, typecheck, test), `build`, `test:e2e`, `qualify`,
 `dev:trigger`, `dev:web`.
 
-- [ ] Write the files and install root dependencies
-- [ ] `npm run check` passes on the empty project
-- [ ] Scan for secrets, commit
+- [x] Write the files and install root dependencies
+- [x] `npm run check` passes on the empty project
+- [x] Scan for secrets, commit
 
 ### Task 2: Schemas, scoring and assessment (`tools/`)
 
@@ -77,9 +77,9 @@ Anthropic SDK, Zod 4, Vitest, Playwright, ESLint 9, Prettier.
 - `throws non-retryable AssessmentError on refusal`; `retryable on max_tokens and schema failure`
 - `invalid input never calls Claude`
 
-- [ ] Check the installed Anthropic SDK types for `beta.messages.parse`, `fallbacks` and the Zod helper
-- [ ] Write failing tests, run, implement, run
-- [ ] Commit
+- [x] Check the installed Anthropic SDK types for `beta.messages.parse`, `fallbacks` and the Zod helper
+- [x] Write failing tests, run, implement, run
+- [x] Commit
 
 ### Task 3: Trigger.dev task
 

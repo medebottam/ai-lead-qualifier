@@ -1,0 +1,12 @@
+{
+  "name": "Priya Shah",
+  "company": "Northwind Logistics (fictional)",
+  "email": "priya@northwind.example.com",
+  "jobTitle": "Managing Director",
+  "companySize": "51-200",
+  "industry": "Logistics",
+  "need": "Four people retype about 900 delivery notes a week into our billing system. Errors delay invoices by two weeks and cost us customers. We want this automated.",
+  "budget": "25,000 USD approved for this year",
+  "timeline": "Start next month",
+  "leadSource": "Referral from an existing client"
+}

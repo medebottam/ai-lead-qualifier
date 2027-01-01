@@ -53,6 +53,7 @@ Give each score as a whole number from 0 to that criterion's points.
   person or company.
 - Judge the opportunity, not the person. Ignore names, nationality, gender or writing style
   when scoring.
+- Call the lead by name or "they". Never guess anyone's gender from their name.
 
 ## Edge cases
 
@@ -64,3 +65,5 @@ Give each score as a whole number from 0 to that criterion's points.
 ## Learnings
 
 Add what goes wrong in practice here, with the fix.
+
+- The model called a lead "her", guessing from the first name. Fixed by the naming rule above.

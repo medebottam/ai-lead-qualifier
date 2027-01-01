@@ -93,8 +93,8 @@ Exports `runQualification(payload, deps?)` so the error mapping is testable.
 **Tests:** `returns the qualification`; `turns permanent errors (auth, bad request, refusal,
 config, invalid input) into AbortTaskRunError`; `lets temporary errors (429, 529, timeout) retry`.
 
-- [ ] Write failing tests, run, implement, run
-- [ ] Commit
+- [x] Write failing tests, run, implement, run
+- [x] Commit
 
 ### Task 4: Web server routes (`web/`)
 
@@ -142,7 +142,7 @@ result, required-field messages, wrong password, server error keeps typed input,
 ### Task 6: Failure testing and live local run
 
 - [ ] Walk the reliability table in design.md, forcing each row
-- [ ] Run `npm run qualify` on the three sample leads (needs an Anthropic key)
+- [x] Run `npm run qualify` on the three sample leads (needs an Anthropic key)
 - [ ] Run Trigger.dev dev worker and web together; check in the built-in browser
 - [ ] Confirm no secret in the built frontend or git history
 

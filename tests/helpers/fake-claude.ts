@@ -7,6 +7,8 @@ export interface FakeReply {
   text?: string;
   content?: unknown[];
   model?: string;
+  /** Fail at the network level, before any HTTP response. */
+  networkError?: boolean;
 }
 
 export interface SentRequest {
@@ -26,6 +28,7 @@ export function fakeClaude(reply: FakeReply) {
       headers: new Headers(init?.headers),
       body: JSON.parse(init?.body as string) as Record<string, unknown>,
     });
+    if (reply.networkError) return Promise.reject(new TypeError("fetch failed"));
     const status = reply.status ?? 200;
     const payload =
       status === 200

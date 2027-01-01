@@ -80,15 +80,18 @@ password or AI call, so visitors can see the output.
 
 ## Visual design
 
-The subject is temperature, so colour always means how warm a lead is.
+A light, airy product page, following a reference screenshot chosen by the owner.
 
+- **Page order:** headline and product preview, the form and result, what a result contains,
+  the three verdicts, footer.
 - **Signature:** one 100-point bar split into five segments, each as wide as the criterion is
-  worth and filled as far as the lead scored. Empty, it explains the scoring;
-  on a phone it sits under the headline, before the form.
-- **Layout:** a light form and a navy verdict panel side by side; stacked on a phone.
-- **Colour:** mist `#F3F6F8`, navy `#13294B`, hot `#FF5A4E`, warm `#FFB020`, cold `#5BC0EB`.
-- **Type:** Archivo, self-hosted. The verdict word is wide and heavy when hot, narrow and
-  light when cold.
+  worth and filled as far as the lead scored.
+- **Colour:** white with a soft blue glow; blue to teal for the product; red, amber and sky
+  blue only ever mean hot, warm and cold.
+- **Type:** Instrument Sans, self-hosted. The verdict word is wide and heavy when hot,
+  narrow and light when cold.
+- **Honesty:** previews are built from the sample result for a made-up lead. The page shows
+  no customer logos, usage figures or prices, because there are none.
 - **Motion:** the bar fills once when a result arrives; off when reduced motion is set.
 
 ## Reliability

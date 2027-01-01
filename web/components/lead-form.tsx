@@ -115,7 +115,7 @@ export function LeadForm({
         <Field {...field} name="industry" label="Industry" maxLength={100} />
       </fieldset>
 
-      <fieldset className="mt-10 grid gap-5 sm:grid-cols-2">
+      <fieldset className="mt-5 grid gap-5 sm:grid-cols-2">
         <legend className="sr-only">The opportunity</legend>
         <div className="sm:col-span-2">
           <Field
@@ -138,7 +138,7 @@ export function LeadForm({
         </div>
       </fieldset>
 
-      <div className="border-line mt-10 flex flex-wrap items-end gap-4 border-t pt-6">
+      <div className="border-line mt-8 flex flex-wrap items-end gap-4 border-t pt-6">
         <div className="min-w-56 flex-1">
           <Field
             {...field}
@@ -150,7 +150,7 @@ export function LeadForm({
             required
           />
         </div>
-        <button type="submit" className="button button-primary" disabled={busy}>
+        <button type="submit" className="button button-primary w-full sm:w-auto" disabled={busy}>
           {busy ? "Analyzing…" : "Analyze lead"}
         </button>
       </div>

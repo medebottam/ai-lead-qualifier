@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { HOT_FROM } from "../../tools/score-lead";
 import type { Qualification } from "../../tools/schema";
 import { ScoreBar, VerdictBands } from "./score-bar";
 
@@ -20,8 +21,8 @@ const PROGRESS = {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-9">
-      <h3 className="text-lg font-semibold">{title}</h3>
-      <div className="mt-2 max-w-prose leading-relaxed text-white/85">{children}</div>
+      <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+      <div className="text-slate mt-2 max-w-prose leading-relaxed">{children}</div>
     </section>
   );
 }
@@ -38,17 +39,19 @@ function List({ items, empty }: { items: string[]; empty: string }) {
 }
 
 function Result({ result, isSample }: { result: Qualification; isSample: boolean }) {
-  const toHot = 75 - result.totalScore;
+  const toHot = HOT_FROM - result.totalScore;
   return (
     <>
       {isSample && (
-        <p className="mb-6 rounded-md border border-white/30 px-3 py-2 text-sm text-white/85">
+        <p className="bg-brand/10 text-brand mb-6 rounded-xl px-3.5 py-2.5 text-sm font-medium">
           Sample result for a made-up lead. No AI call was made.
         </p>
       )}
       <h2 className={`verdict verdict-${result.verdict}`}>{VERDICTS[result.verdict]}</h2>
-      <p className="mt-4 mb-7 text-lg text-white/85">
-        <strong className="text-2xl font-bold text-white tabular-nums">{result.totalScore}</strong>{" "}
+      <p className="text-slate mt-3 mb-7 text-lg">
+        <strong className="text-ink text-3xl font-semibold tabular-nums">
+          {result.totalScore}
+        </strong>{" "}
         of 100
         {toHot > 0 && `, ${toHot} short of hot`}
       </p>
@@ -56,13 +59,13 @@ function Result({ result, isSample }: { result: Qualification; isSample: boolean
 
       <p className="mt-8 max-w-prose text-lg leading-relaxed">{result.summary}</p>
       <Section title="Next step">
-        <p className="text-white">{result.nextStep}</p>
+        <p className="bg-brand/10 text-ink rounded-xl p-4 font-medium">{result.nextStep}</p>
       </Section>
       <Section title="Why this score">
         <dl className="space-y-4">
           {result.criteria.map((criterion) => (
             <div key={criterion.id}>
-              <dt className="flex justify-between gap-4 font-semibold text-white">
+              <dt className="text-ink flex justify-between gap-4 font-semibold">
                 <span>{criterion.label}</span>
                 <span className="tabular-nums">
                   {criterion.score}/{criterion.max}
@@ -104,19 +107,23 @@ export function ResultPanel({
 
       {stage.kind === "idle" && (
         <>
-          <h2 className="text-3xl font-bold">Scored out of 100</h2>
-          <p className="mt-3 mb-8 max-w-prose text-white/85">
+          <h2 className="display text-3xl">Scored out of 100</h2>
+          <p className="text-slate mt-3 mb-8 max-w-prose">
             Five things decide how warm a lead is. Fill in the form to see how yours does.
           </p>
           <ScoreBar />
-          <VerdictBands className="mt-8 text-white/85" />
+          <VerdictBands className="text-slate mt-8" />
+          <p className="border-line text-slate mt-8 border-t pt-6">
+            You get a verdict, a reason for each score, warning signs, questions to ask and a next
+            step.
+          </p>
         </>
       )}
 
       {stage.kind === "working" && (
         <>
-          <h2 className="text-3xl font-bold">{PROGRESS[stage.phase]}</h2>
-          <p className="mt-3 mb-8 text-white/85">This usually takes under 15 seconds.</p>
+          <h2 className="display text-3xl">{PROGRESS[stage.phase]}</h2>
+          <p className="text-slate mt-3 mb-8">This usually takes under 15 seconds.</p>
           <ScoreBar waiting />
         </>
       )}
@@ -125,8 +132,8 @@ export function ResultPanel({
 
       {stage.kind === "problem" && (
         <>
-          <h2 className="text-3xl font-bold">{stage.title}</h2>
-          <p className="mt-3 max-w-prose text-white/85">{stage.message}</p>
+          <h2 className="display text-3xl">{stage.title}</h2>
+          <p className="text-slate mt-3 max-w-prose">{stage.message}</p>
           <button
             type="button"
             className="button button-quiet mt-6"
@@ -135,7 +142,7 @@ export function ResultPanel({
             {stage.runId ? "Check again" : "Try again"}
           </button>
           {stage.reference && (
-            <p className="mt-6 text-sm text-white/60">Reference: {stage.reference}</p>
+            <p className="text-slate mt-6 text-sm break-all">Reference: {stage.reference}</p>
           )}
         </>
       )}

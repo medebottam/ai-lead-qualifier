@@ -1,7 +1,7 @@
 import { type Assessment, CRITERIA, type Qualification, type Verdict } from "./schema";
 
-const HOT_FROM = 75;
-const WARM_FROM = 50;
+export const HOT_FROM = 75;
+export const WARM_FROM = 50;
 
 function verdictFor(totalScore: number): Verdict {
   if (totalScore >= HOT_FROM) return "hot";

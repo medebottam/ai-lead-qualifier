@@ -1,23 +1,30 @@
 @import "tailwindcss";
 
 /*
- * Two surfaces: a light one to write on and a navy one for the verdict. The only bright
- * colours are the three temperatures, so colour always means how warm a lead is.
+ * A light, airy page: white space, a soft blue glow behind the headline and floating white
+ * cards. Blue belongs to the product; red, amber and sky blue mean hot, warm and cold.
  */
 @theme {
-  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
-  --color-ink: #13294b;
-  --color-mist: #f3f6f8;
-  --color-slate: #52647f;
-  --color-line: #c3ceda;
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #0e1a33;
+  --color-slate: #586582;
+  --color-line: #e2e9f3;
+  --color-mist: #f6f9fd;
+  --color-brand: #2453e0;
+  --color-aqua: #0b7cae;
   --color-hot: #ff5a4e;
   --color-warm: #ffb020;
-  --color-cold: #5bc0eb;
+  --color-cold: #38bdf8;
+  /* Darker versions, readable as text on white. */
+  --color-hot-ink: #c92c22;
+  --color-warm-ink: #935600;
+  --color-cold-ink: #0a6a9c;
   --color-error: #b3261e;
+  --shadow-float: 0 24px 60px -24px rgb(22 62 140 / 0.28), 0 2px 8px -2px rgb(22 62 140 / 0.08);
 }
 
 body {
-  background: var(--color-mist);
+  background: white;
   color: var(--color-ink);
 }
 
@@ -28,51 +35,94 @@ body {
 }
 
 @layer components {
+  /* The glow: a few large soft ellipses. Gradients only, so it costs nothing to draw. */
+  .aurora {
+    background:
+      radial-gradient(38% 55% at 8% 22%, rgb(110 231 249 / 0.55), transparent 70%),
+      radial-gradient(30% 48% at 26% 4%, rgb(147 197 253 / 0.35), transparent 70%),
+      radial-gradient(36% 58% at 92% 24%, rgb(125 211 252 / 0.55), transparent 70%),
+      radial-gradient(28% 46% at 72% 0%, rgb(165 180 252 / 0.28), transparent 70%),
+      radial-gradient(60% 34% at 50% 82%, rgb(186 230 253 / 0.5), transparent 70%);
+  }
+
+  .display {
+    font-weight: 560;
+    letter-spacing: -0.035em;
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+  .display-accent {
+    display: block;
+    background: linear-gradient(92deg, var(--color-brand), var(--color-aqua) 55%, #0e93b8);
+    background-clip: text;
+    color: transparent;
+    /* Room for descenders inside the clipped background. */
+    padding-bottom: 0.08em;
+  }
+
+  .card {
+    @apply border-line rounded-2xl border bg-white;
+  }
+
   .field-input {
-    @apply border-line w-full rounded-md border bg-white px-3 py-2.5 text-base;
+    @apply border-line bg-mist w-full rounded-xl border px-3.5 py-2.5 text-base;
   }
   .field-input:focus-visible {
-    @apply border-ink outline-ink outline-2 outline-offset-1;
+    @apply border-brand outline-brand/30 bg-white outline-4 outline-offset-0;
   }
   .field-input[aria-invalid="true"] {
     @apply border-error;
   }
 
   .button {
-    @apply cursor-pointer rounded-md px-5 py-2.5 text-base font-semibold;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3;
+    @apply text-base font-semibold;
     @apply disabled:cursor-not-allowed disabled:opacity-60;
   }
-  .button:focus-visible {
-    @apply outline-2 outline-offset-2 outline-current;
+  .button:focus-visible,
+  .link:focus-visible {
+    @apply outline-brand outline-2 outline-offset-2;
   }
   .button-primary {
-    @apply bg-ink text-white hover:bg-[#1f3d6b];
+    @apply text-white;
+    background: linear-gradient(135deg, var(--color-brand), var(--color-aqua));
+    box-shadow: 0 14px 28px -12px rgb(36 83 224 / 0.6);
+  }
+  .button-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
   }
   .button-quiet {
-    @apply border border-current hover:bg-current/10;
+    @apply border-line text-ink hover:bg-mist border bg-white;
+  }
+  .link {
+    @apply cursor-pointer font-semibold underline decoration-2 underline-offset-8;
+    @apply hover:text-brand disabled:cursor-not-allowed disabled:opacity-60;
   }
 
-  /* The verdict word changes shape with its temperature: wide and heavy down to narrow and light. */
+  /*
+   * The verdict word changes shape with its temperature: wide and heavy down to narrow and
+   * light. Large text needs less contrast, so its colours are brighter than the *-ink ones.
+   */
   .verdict {
     /* Sized from the panel, not the window, so the widest word always fits its column. */
-    font-size: min(28cqi, 8.5rem);
-    line-height: 0.9;
-    letter-spacing: -0.02em;
+    font-size: min(28cqi, 7.5rem);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
   }
   .verdict-hot {
-    @apply text-hot;
-    font-stretch: 125%;
-    font-weight: 850;
+    color: #e0382e;
+    font-stretch: 100%;
+    font-weight: 700;
   }
   .verdict-warm {
-    @apply text-warm;
-    font-stretch: 100%;
-    font-weight: 650;
+    color: #c27300;
+    font-stretch: 88%;
+    font-weight: 600;
   }
   .verdict-cold {
-    @apply text-cold;
-    font-stretch: 66%;
-    font-weight: 320;
+    color: #0a83bd;
+    font-stretch: 75%;
+    font-weight: 400;
   }
 
   .segment-fill {
@@ -98,6 +148,6 @@ body {
 
 @keyframes wait {
   50% {
-    background-color: rgb(255 255 255 / 0.35);
+    background-color: rgb(36 83 224 / 0.28);
   }
 }

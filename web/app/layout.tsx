@@ -1,4 +1,4 @@
-import "@fontsource-variable/archivo/standard.css";
+import "@fontsource-variable/instrument-sans/standard.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";

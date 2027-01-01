@@ -65,3 +65,7 @@ export const sampleResult: Qualification = {
   nextStep:
     "Book a 30 minute discovery call with Tom to measure the time spent on document chasing and email sorting, and ask them to invite at least one partner so a small pilot can be discussed with an approver.",
 };
+
+/** The sample's next step, shortened to fit the small previews on the page. */
+export const SAMPLE_NEXT_STEP =
+  "Book a 30 minute discovery call with Tom and ask them to invite a partner.";

@@ -37,7 +37,7 @@ async function fillLead(page: Page) {
 }
 
 const analyze = (page: Page) => page.getByRole("button", { name: "Analyze lead" }).click();
-const panel = (page: Page) => page.getByRole("complementary", { name: "Analysis" });
+const panel = (page: Page) => page.getByRole("region", { name: "Analysis" });
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -156,9 +156,9 @@ test("fits a phone screen and brings the result into view", async ({ page }) => 
 
 test("shows how leads are scored above the form on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  const guide = page.getByRole("main").getByText("Scored out of 100");
+  const guide = page.getByTestId("phone-guide");
 
-  await expect(guide).toBeInViewport();
+  await expect(guide).toBeVisible();
   const guideBox = await guide.boundingBox();
   const firstField = await page.getByLabel("Contact name").boundingBox();
   expect(guideBox!.y).toBeLessThan(firstField!.y);
@@ -167,8 +167,14 @@ test("shows how leads are scored above the form on a phone", async ({ page }) =>
 });
 
 test("shows the scoring guide only in the side panel on a wide screen", async ({ page }) => {
-  await expect(page.getByRole("main").getByText("Scored out of 100")).toBeHidden();
-  await expect(panel(page).getByRole("heading", { name: "Scored out of 100" })).toBeInViewport();
+  await expect(page.getByTestId("phone-guide")).toBeHidden();
+  await expect(panel(page).getByRole("heading", { name: "Scored out of 100" })).toBeVisible();
+});
+
+test("opens the form from the top of the page", async ({ page }) => {
+  await page.getByRole("link", { name: "Analyze a lead" }).first().click();
+
+  await expect(page.getByLabel("Contact name")).toBeInViewport();
 });
 
 test("brings a live result into view on a phone", async ({ page }) => {

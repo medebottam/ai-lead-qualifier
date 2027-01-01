@@ -6,9 +6,11 @@ import { ApiRequestError, submitLead } from "../lib/client/api";
 import { loadDraft, saveDraft } from "../lib/client/draft";
 import { pollRun } from "../lib/client/poll";
 import { sampleResult } from "../lib/sample-result";
+import { Hero } from "./hero";
 import { type FormValues, LeadForm } from "./lead-form";
 import { ResultPanel, type Stage } from "./result-panel";
 import { ScoreBar, VerdictBands } from "./score-bar";
+import { Features, Footer, SectionHeading, Verdicts } from "./sections";
 
 /** Holds the page's state: what is typed, and how far the analysis has got. */
 export function Qualifier() {
@@ -16,6 +18,7 @@ export function Qualifier() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
   const [reveals, setReveals] = useState(0);
+  const workspace = useRef<HTMLElement>(null);
   const panel = useRef<HTMLElement>(null);
   const current = useRef<AbortController | null>(null);
 
@@ -26,12 +29,13 @@ export function Qualifier() {
     return () => current.current?.abort();
   }, []);
 
-  // Brings the verdict into view on narrow screens, where it sits below the form. It runs after
-  // the page is redrawn, because the panel is hidden there until it has something to show.
+  // Brings the verdict into view: the panel on narrow screens, where it sits below the form, and
+  // the form and panel together on wide ones. It runs after the page is redrawn, because the
+  // panel is hidden on a phone until it has something to show.
   useEffect(() => {
-    if (reveals > 0 && window.matchMedia("(max-width: 1023px)").matches) {
-      panel.current?.scrollIntoView({ block: "start" });
-    }
+    if (reveals === 0) return;
+    const narrow = window.matchMedia("(max-width: 1023px)").matches;
+    (narrow ? panel : workspace).current?.scrollIntoView({ block: "start" });
   }, [reveals]);
 
   const change = (name: string, value: string) => {
@@ -114,7 +118,7 @@ export function Qualifier() {
 
     const signal = begin();
     setStage({ kind: "working", phase: "sending" });
-    reveal();
+    if (window.matchMedia("(max-width: 1023px)").matches) reveal();
     try {
       const { runId } = await submitLead(parsed.data, password);
       if (!signal.aborted) await follow(runId, signal);
@@ -131,59 +135,58 @@ export function Qualifier() {
 
   const busy = stage.kind === "working";
 
+  // A result can be taller than the screen, so only the shorter states stay pinned.
+  const pinned = stage.kind === "result" ? "" : "lg:sticky lg:top-6";
+
   return (
-    <div className="lg:grid lg:min-h-screen lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
-      <main className="px-5 py-8 sm:px-10 lg:px-14">
-        <div className="mx-auto max-w-2xl">
-          <header className="mb-10">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-lg font-bold">Lead Qualifier</p>
-              <button
-                type="button"
-                className="button button-quiet text-sm"
-                onClick={showSample}
-                disabled={busy}
-              >
-                View sample result
-              </button>
-            </div>
-            <h1 className="mt-10 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
-              Is this lead worth your week?
-            </h1>
-            <p className="text-slate mt-4 max-w-prose text-lg">
-              Describe the lead. Get a score, the reasons behind it and what to do next.
-            </p>
+    <>
+      <Hero busy={busy} onSample={showSample} />
+
+      <main>
+        <section id="analyze" ref={workspace} className="bg-mist scroll-mt-0 px-5 py-20 sm:px-8">
+          <div className="mx-auto max-w-6xl">
+            <SectionHeading first="Try it on" accent="a real lead." />
             {/* On a phone the panel is below the form, so the scoring is shown up here too.
                 Screen readers get it from the panel. */}
-            <div aria-hidden className="bg-ink mt-8 rounded-md p-4 text-white lg:hidden">
-              <p className="mb-3 font-bold">Scored out of 100</p>
+            <div aria-hidden data-testid="phone-guide" className="card mt-8 p-5 lg:hidden">
+              <p className="mb-3 font-semibold">Scored out of 100</p>
               <ScoreBar />
-              <VerdictBands className="mt-4 text-sm text-white/85" />
+              <VerdictBands className="text-slate mt-4 text-sm" />
             </div>
-          </header>
-          <LeadForm
-            values={values}
-            errors={errors}
-            busy={busy}
-            onChange={change}
-            onSubmit={() => void analyze()}
-          />
-        </div>
+
+            <div className="mt-8 grid items-start gap-6 lg:mt-14 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
+              <div className="card shadow-float p-5 sm:p-8">
+                <LeadForm
+                  values={values}
+                  errors={errors}
+                  busy={busy}
+                  onChange={change}
+                  onSubmit={() => void analyze()}
+                />
+              </div>
+
+              <section
+                ref={panel}
+                aria-label="Analysis"
+                className={`card shadow-float scroll-mt-4 p-5 sm:p-8 ${pinned} ${stage.kind === "idle" ? "max-lg:sr-only" : ""}`}
+              >
+                <div className="@container">
+                  <ResultPanel
+                    stage={stage}
+                    onRetry={() => void analyze()}
+                    onCheckAgain={(runId) => void follow(runId)}
+                  />
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <Features />
+        <Verdicts />
       </main>
 
-      <aside
-        ref={panel}
-        aria-label="Analysis"
-        className={`bg-ink px-5 py-10 text-white sm:px-10 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:px-14 lg:py-14 ${stage.kind === "idle" ? "max-lg:sr-only" : ""}`}
-      >
-        <div className="@container mx-auto max-w-xl">
-          <ResultPanel
-            stage={stage}
-            onRetry={() => void analyze()}
-            onCheckAgain={(runId) => void follow(runId)}
-          />
-        </div>
-      </aside>
-    </div>
+      <Footer />
+    </>
   );
 }

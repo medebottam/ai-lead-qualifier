@@ -20,7 +20,7 @@
     "tailwindcss": "^4.3.5"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^6.0.3",
+    "@fontsource-variable/instrument-sans": "^6.0.1",
     "@trigger.dev/sdk": "4.9.10",
     "next": "^16.5.3",
     "react": "^19.3.1",

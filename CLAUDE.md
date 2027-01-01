@@ -75,3 +75,7 @@ in code.
 
 Branch, pull request, green CI, merge to `main`. Trigger.dev then deploys the task and
 Vercel deploys `web/`.
+
+Vercel's Root Directory is `web`, but the build also compiles `tools/` and `trigger/`, so
+`web/vercel.json` installs from the repository root. Installing from `web/` alone leaves out
+the root packages and the build fails.

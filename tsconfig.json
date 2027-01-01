@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["tools", "trigger", "tests", "trigger.config.ts", "vitest.config.ts"]
+}

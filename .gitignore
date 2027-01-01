@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+.next/
+.trigger/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets: never commit. Only .env.example (names, no values) is tracked.
+.env
+.env.*
+!.env.example
+
+# Local tool and editor state
+.vercel/
+.claude/settings.local.json
+.DS_Store
+*.log

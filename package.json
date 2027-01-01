@@ -1,0 +1,42 @@
+{
+  "name": "ai-lead-qualifier",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI lead qualifier: Next.js on Vercel, Trigger.dev tasks and Claude, built on the WAT framework.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+    "qualify": "tsx --env-file=.env tools/run-local.ts",
+    "dev:trigger": "trigger dev"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@trigger.dev/sdk": "^4.9.10",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@trigger.dev/build": "^4.9.10",
+    "@types/node": "^24.19.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.3.0",
+    "prettier": "^3.10.3",
+    "trigger.dev": "^4.9.10",
+    "tsx": "^4.23.18",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
+  }
+}

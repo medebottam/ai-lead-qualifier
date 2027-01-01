@@ -45,9 +45,9 @@ Anthropic SDK, Zod 4, Vitest, Playwright, ESLint 9, Prettier.
 `check` (format:check, lint, typecheck, test), `build`, `test:e2e`, `qualify`,
 `dev:trigger`, `dev:web`.
 
-- [ ] Write the files and install root dependencies
-- [ ] `npm run check` passes on the empty project
-- [ ] Scan for secrets, commit
+- [x] Write the files and install root dependencies
+- [x] `npm run check` passes on the empty project
+- [x] Scan for secrets, commit
 
 ### Task 2: Schemas, scoring and assessment (`tools/`)
 
@@ -77,9 +77,9 @@ Anthropic SDK, Zod 4, Vitest, Playwright, ESLint 9, Prettier.
 - `throws non-retryable AssessmentError on refusal`; `retryable on max_tokens and schema failure`
 - `invalid input never calls Claude`
 
-- [ ] Check the installed Anthropic SDK types for `beta.messages.parse`, `fallbacks` and the Zod helper
-- [ ] Write failing tests, run, implement, run
-- [ ] Commit
+- [x] Check the installed Anthropic SDK types for `beta.messages.parse`, `fallbacks` and the Zod helper
+- [x] Write failing tests, run, implement, run
+- [x] Commit
 
 ### Task 3: Trigger.dev task
 
@@ -93,8 +93,8 @@ Exports `runQualification(payload, deps?)` so the error mapping is testable.
 **Tests:** `returns the qualification`; `turns permanent errors (auth, bad request, refusal,
 config, invalid input) into AbortTaskRunError`; `lets temporary errors (429, 529, timeout) retry`.
 
-- [ ] Write failing tests, run, implement, run
-- [ ] Commit
+- [x] Write failing tests, run, implement, run
+- [x] Commit
 
 ### Task 4: Web server routes (`web/`)
 
@@ -104,45 +104,47 @@ config, invalid input) into AbortTaskRunError`; `lets temporary errors (429, 529
 
 **Produces:**
 
-- `POST /api/analyze`, header `x-app-password` (URI-encoded), body `Lead` -> `202 {runId, requestId}`
+- `POST /api/session` `{password}` -> `204` and a session cookie; `GET` -> `{signedIn}`;
+  `DELETE` signs out
+- `POST /api/analyze`, session cookie, body `Lead` -> `202 {runId, requestId}`
 - `GET /api/analyze/{runId}`, same header -> `200 RunState`
 - Errors: 400 `invalid_input` (with `fieldErrors`), 401 `unauthorized`, 404 `not_found`,
   413 `payload_too_large` (over 20 KB), 500 `internal_error`, 502 `upstream_unavailable`,
   503 `not_configured`
 - `trigger.ts`: `startQualification(lead, requestId): Promise<string>` with an idempotency
-  key from a hash of the lead and a 5 minute TTL; `getRunState(runId): Promise<RunState | null>`
+  key from a hash of the lead and a 5 minute TTL; `getRunState(runId): Promise<RunState>`
 
 **Tests:** one per status code above; `accepts a non-ASCII password`; `returns not_found for
 another task's run`; `maps each final run status to failed`; `reports malformed output as failed`.
 
-- [ ] Write failing tests, run, implement, run
-- [ ] Commit
+- [x] Write failing tests, run, implement, run
+- [x] Commit
 
 ### Task 5: Web interface
 
 **Files:** `web/app/{layout,page,error,global-error,not-found}.tsx`, `web/app/globals.css`,
-`web/components/{lead-form,result-card,status-panel,qualifier}.tsx`,
-`web/lib/client/{api,poll}.ts`, `web/lib/sample-result.ts`, `tests/web/client.test.ts`,
+`web/components/{lead-form,result-panel,score-bar,qualifier}.tsx`,
+`web/lib/client/{api,draft,poll}.ts`, `web/lib/sample-result.ts`, `tests/web/client.test.ts`,
 `playwright.config.ts`, `e2e/qualifier.spec.ts`
 
-**Produces:** `submitLead(lead, password): Promise<{runId}>`,
-`pollRun(runId, password, {signal, intervalMs, timeoutMs}): Promise<PollOutcome>` where
+**Produces:** `signIn(password)`, `signOut()`, `getSession()`, `submitLead(lead): Promise<{runId}>`,
+`pollRun(runId, {signal, intervalMs, timeoutMs}): Promise<PollOutcome>` where
 `PollOutcome = {kind:"completed", result} | {kind:"failed", message} | {kind:"timeout"} | {kind:"aborted"}`.
-Network errors become `ApiError`; three in a row end polling.
+Request failures become `ApiRequestError`; three in a row end polling.
 
 **Tests:** `pollRun` returns on completion, survives two network errors, gives up on the
 third, times out, stops when aborted, stops at once on 401. Browser tests: submit and see
-result, required-field messages, wrong password, server error keeps typed input, sample result.
+result, required-field messages, sign-in popup, server error keeps typed input, sample result.
 
-- [ ] Use the frontend-design skill for the visual direction
-- [ ] Write failing tests, run, implement, run
-- [ ] `npm run build` and `npm run test:e2e` pass
-- [ ] Commit
+- [x] Use the frontend-design skill for the visual direction
+- [x] Write failing tests, run, implement, run
+- [x] `npm run build` and `npm run test:e2e` pass
+- [x] Commit
 
 ### Task 6: Failure testing and live local run
 
 - [ ] Walk the reliability table in design.md, forcing each row
-- [ ] Run `npm run qualify` on the three sample leads (needs an Anthropic key)
+- [x] Run `npm run qualify` on the three sample leads (needs an Anthropic key)
 - [ ] Run Trigger.dev dev worker and web together; check in the built-in browser
 - [ ] Confirm no secret in the built frontend or git history
 

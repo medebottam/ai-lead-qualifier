@@ -21,7 +21,9 @@ goals in their own right.
 ## Non-goals
 
 - No database or lead history.
-- No user accounts. One shared password protects the live demo.
+- No user accounts. One shared password protects the live demo, because every analysis costs
+  money. The owner signs in once in a popup; the lead form has no password field. The server
+  then sets a signed, HTTP-only, 7 day cookie, and changing the password ends every session.
 - No CRM integration or automated follow-up messages.
 
 ## Constraints
@@ -44,7 +46,7 @@ goals in their own right.
 
 ```
 Browser (form)
-   | POST /api/analyze  + password
+   | POST /api/analyze  + session cookie
    v
 Vercel: Next.js route ---- trigger "qualify-lead" ----> Trigger.dev task
    ^                                                      | reads workflows/qualify-lead.md
@@ -78,6 +80,22 @@ scores low and is reported as missing.
 A "View sample result" button shows a prepared result for a fictional lead without a
 password or AI call, so visitors can see the output.
 
+## Visual design
+
+A light, airy product page, following a reference screenshot chosen by the owner.
+
+- **Page order:** headline and product preview, the form and result, what a result contains,
+  the three verdicts, footer.
+- **Signature:** one 100-point bar split into five segments, each as wide as the criterion is
+  worth and filled as far as the lead scored.
+- **Colour:** white with a soft blue glow; blue to teal for the product; red, amber and sky
+  blue only ever mean hot, warm and cold.
+- **Type:** Instrument Sans, self-hosted. The verdict word is wide and heavy when hot,
+  narrow and light when cold.
+- **Honesty:** previews are built from the sample result for a made-up lead. The page shows
+  no customer logos, usage figures or prices, because there are none.
+- **Motion:** the bar fills once when a result arrives; off when reduced motion is set.
+
 ## Reliability
 
 "Crash-free" does not mean outside services never fail. It means every failure is
@@ -92,7 +110,7 @@ caught, the user sees a clear message with a way to retry, and the cause is logg
 | Claude refuses or returns an unusable shape        | Fallback model; stop reason and shape checked                               |
 | Run fails, times out, is cancelled or stays queued | Every status handled                                                        |
 | Network drop while waiting                         | Polling tolerates short errors, stops after 2 minutes, offers "Check again" |
-| Double submit                                      | Button disabled and idempotency key                                         |
+| Double submit                                      | Button disabled and idempotency key; a dead earlier run is never reused     |
 | Unexpected UI error                                | Recovery screens                                                            |
 | Too much traffic                                   | Queue concurrency limit and a monthly spend limit in the Claude Console     |
 

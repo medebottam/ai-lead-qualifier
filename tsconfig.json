@@ -1,7 +1,16 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    "lib": ["es2023", "dom", "dom.iterable"]
   },
-  "include": ["tools", "trigger", "tests", "trigger.config.ts", "vitest.config.ts"]
+  "include": [
+    "tools",
+    "trigger",
+    "tests",
+    "e2e",
+    "playwright.config.ts",
+    "trigger.config.ts",
+    "vitest.config.ts"
+  ]
 }

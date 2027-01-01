@@ -5,6 +5,9 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Trigger.dev refuses to run unless its packages share one exact version.
+      trigger:
+        patterns: ["@trigger.dev/*", "trigger.dev"]
       minor-and-patch:
         update-types: [minor, patch]
     ignore:

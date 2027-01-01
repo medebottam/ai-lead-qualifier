@@ -1,0 +1,13 @@
+{
+  "name": "Tom Becker",
+  "company": "Brightpath Accounting (fictional)",
+  "email": "tom@brightpath.example.com",
+  "jobTitle": "Operations Manager",
+  "companySize": "11-50",
+  "industry": "Accounting",
+  "need": "We spend a lot of time chasing clients for documents and sorting their emails. We would like to see whether AI could help.",
+  "budget": "Not decided, maybe a few thousand if the case is good",
+  "timeline": "Sometime in the next six months",
+  "leadSource": "Website form",
+  "notes": "Needs the two partners to approve any spend."
+}

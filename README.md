@@ -21,6 +21,8 @@ For your own project, set `TRIGGER_PROJECT_REF` in the shell that runs the worke
 2. Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`.
 3. Copy `web/.env.example` to `web/.env.local`. Set `TRIGGER_SECRET_KEY` to your project's
    development key and `APP_PASSWORD` to a long password of your choice.
+   A long one made of letters, numbers and hyphens is simplest: Next.js changes a value
+   containing `$` or `#` unless it is quoted (see `web/.env.example`).
 4. In one terminal run `npm run dev:trigger`, in another `npm run dev:web`.
 5. Open <http://localhost:3000>. "View sample result" works without any keys.
 

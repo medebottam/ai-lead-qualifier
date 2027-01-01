@@ -164,7 +164,7 @@ export function Qualifier() {
         aria-label="Analysis"
         className="bg-ink px-5 py-10 text-white sm:px-10 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:px-14 lg:py-14"
       >
-        <div className="mx-auto max-w-xl">
+        <div className="@container mx-auto max-w-xl">
           <ResultPanel
             stage={stage}
             onRetry={() => void analyze()}

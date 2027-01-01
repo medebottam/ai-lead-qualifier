@@ -54,7 +54,8 @@ body {
 
   /* The verdict word changes shape with its temperature: wide and heavy down to narrow and light. */
   .verdict {
-    font-size: clamp(5rem, 13vw, 8.5rem);
+    /* Sized from the panel, not the window, so the widest word always fits its column. */
+    font-size: min(28cqi, 8.5rem);
     line-height: 0.9;
     letter-spacing: -0.02em;
   }

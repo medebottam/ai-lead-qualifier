@@ -53,3 +53,14 @@ export function ScoreBar({ result, waiting }: { result?: Qualification; waiting?
     </div>
   );
 }
+
+/** The score each verdict needs, in the colour that verdict is drawn in. */
+export function VerdictBands({ className }: { className: string }) {
+  return (
+    <p className={className}>
+      <span className="text-hot font-semibold">Hot</span> is 75 or more,{" "}
+      <span className="text-warm font-semibold">warm</span> is 50 to 74 and{" "}
+      <span className="text-cold font-semibold">cold</span> is below 50.
+    </p>
+  );
+}

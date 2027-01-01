@@ -8,12 +8,14 @@ import { pollRun } from "../lib/client/poll";
 import { sampleResult } from "../lib/sample-result";
 import { type FormValues, LeadForm } from "./lead-form";
 import { ResultPanel, type Stage } from "./result-panel";
+import { ScoreBar, VerdictBands } from "./score-bar";
 
 /** Holds the page's state: what is typed, and how far the analysis has got. */
 export function Qualifier() {
   const [values, setValues] = useState<FormValues>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
+  const [reveals, setReveals] = useState(0);
   const panel = useRef<HTMLElement>(null);
   const current = useRef<AbortController | null>(null);
 
@@ -23,6 +25,14 @@ export function Qualifier() {
     setValues((typed) => ({ ...loadDraft(), ...typed }));
     return () => current.current?.abort();
   }, []);
+
+  // Brings the verdict into view on narrow screens, where it sits below the form. It runs after
+  // the page is redrawn, because the panel is hidden there until it has something to show.
+  useEffect(() => {
+    if (reveals > 0 && window.matchMedia("(max-width: 1023px)").matches) {
+      panel.current?.scrollIntoView({ block: "start" });
+    }
+  }, [reveals]);
 
   const change = (name: string, value: string) => {
     const next = { ...values, [name]: value };
@@ -40,12 +50,7 @@ export function Qualifier() {
     return current.current.signal;
   };
 
-  /** Brings the verdict into view on narrow screens, where it sits below the form. */
-  const reveal = () => {
-    if (window.matchMedia("(max-width: 1023px)").matches) {
-      panel.current?.scrollIntoView({ block: "start" });
-    }
-  };
+  const reveal = () => setReveals((count) => count + 1);
 
   const showProblem = (error: unknown, runId?: string) => {
     if (!(error instanceof ApiRequestError)) {
@@ -148,6 +153,13 @@ export function Qualifier() {
             <p className="text-slate mt-4 max-w-prose text-lg">
               Describe the lead. Get a score, the reasons behind it and what to do next.
             </p>
+            {/* On a phone the panel is below the form, so the scoring is shown up here too.
+                Screen readers get it from the panel. */}
+            <div aria-hidden className="bg-ink mt-8 rounded-md p-4 text-white lg:hidden">
+              <p className="mb-3 font-bold">Scored out of 100</p>
+              <ScoreBar />
+              <VerdictBands className="mt-4 text-sm text-white/85" />
+            </div>
           </header>
           <LeadForm
             values={values}
@@ -162,7 +174,7 @@ export function Qualifier() {
       <aside
         ref={panel}
         aria-label="Analysis"
-        className="bg-ink px-5 py-10 text-white sm:px-10 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:px-14 lg:py-14"
+        className={`bg-ink px-5 py-10 text-white sm:px-10 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:px-14 lg:py-14 ${stage.kind === "idle" ? "max-lg:sr-only" : ""}`}
       >
         <div className="@container mx-auto max-w-xl">
           <ResultPanel

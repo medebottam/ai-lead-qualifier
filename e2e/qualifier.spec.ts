@@ -51,7 +51,7 @@ test("analyzes a lead and shows the verdict", async ({ page }) => {
 
   await analyze(page);
 
-  await expect(panel(page).getByRole("heading", { name: "Scoring the lead" })).toBeVisible();
+  await expect(panel(page).getByRole("heading", { name: "Analyzing the lead" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Analyzing…" })).toBeDisabled();
   await expect(panel(page).getByRole("heading", { name: "Hot" })).toBeVisible();
   await expect(panel(page).getByText("A strong lead.")).toBeVisible();
@@ -152,4 +152,31 @@ test("fits a phone screen and brings the result into view", async ({ page }) => 
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("shows how leads are scored above the form on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const guide = page.getByRole("main").getByText("Scored out of 100");
+
+  await expect(guide).toBeInViewport();
+  const guideBox = await guide.boundingBox();
+  const firstField = await page.getByLabel("Contact name").boundingBox();
+  expect(guideBox!.y).toBeLessThan(firstField!.y);
+  // The same guide is not shown a second time under the form.
+  expect((await panel(page).boundingBox())!.height).toBeLessThanOrEqual(1);
+});
+
+test("shows the scoring guide only in the side panel on a wide screen", async ({ page }) => {
+  await expect(page.getByRole("main").getByText("Scored out of 100")).toBeHidden();
+  await expect(panel(page).getByRole("heading", { name: "Scored out of 100" })).toBeInViewport();
+});
+
+test("brings a live result into view on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await fakeBackend(page);
+  await fillLead(page);
+
+  await analyze(page);
+
+  await expect(panel(page).getByRole("heading", { name: "Hot" })).toBeInViewport();
 });

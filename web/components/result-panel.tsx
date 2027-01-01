@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Qualification } from "../../tools/schema";
-import { ScoreBar } from "./score-bar";
+import { ScoreBar, VerdictBands } from "./score-bar";
 
 export type Stage =
   | { kind: "idle" }
@@ -14,7 +14,7 @@ const VERDICTS = { hot: "Hot", warm: "Warm", cold: "Cold" } as const;
 const PROGRESS = {
   sending: "Sending the lead",
   queued: "Waiting to start",
-  running: "Scoring the lead",
+  running: "Analyzing the lead",
 } as const;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -56,7 +56,7 @@ function Result({ result, isSample }: { result: Qualification; isSample: boolean
 
       <p className="mt-8 max-w-prose text-lg leading-relaxed">{result.summary}</p>
       <Section title="Next step">
-        <p className="border-l-4 border-white pl-4 text-white">{result.nextStep}</p>
+        <p className="text-white">{result.nextStep}</p>
       </Section>
       <Section title="Why this score">
         <dl className="space-y-4">
@@ -109,11 +109,7 @@ export function ResultPanel({
             Five things decide how warm a lead is. Fill in the form to see how yours does.
           </p>
           <ScoreBar />
-          <p className="mt-8 text-white/85">
-            <span className="text-hot font-semibold">Hot</span> is 75 or more,{" "}
-            <span className="text-warm font-semibold">warm</span> is 50 to 74 and{" "}
-            <span className="text-cold font-semibold">cold</span> is below 50.
-          </p>
+          <VerdictBands className="mt-8 text-white/85" />
         </>
       )}
 

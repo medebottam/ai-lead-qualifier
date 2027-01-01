@@ -83,7 +83,8 @@ password or AI call, so visitors can see the output.
 The subject is temperature, so colour always means how warm a lead is.
 
 - **Signature:** one 100-point bar split into five segments, each as wide as the criterion is
-  worth and filled as far as the lead scored. Empty, it explains the scoring.
+  worth and filled as far as the lead scored. Empty, it explains the scoring;
+  on a phone it sits under the headline, before the form.
 - **Layout:** a light form and a navy verdict panel side by side; stacked on a phone.
 - **Colour:** mist `#F3F6F8`, navy `#13294B`, hot `#FF5A4E`, warm `#FFB020`, cold `#5BC0EB`.
 - **Type:** Archivo, self-hosted. The verdict word is wide and heavy when hot, narrow and
